@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.bradleytenuta.stoutandabout.PubDataStore
+import com.bradleytenuta.stoutandabout.domain.Pub
 import com.bradleytenuta.stoutandabout.domain.PuckModel
 import com.bradleytenuta.stoutandabout.effects.FreeRoamEffect
 import com.bradleytenuta.stoutandabout.effects.LocationVisitEffect
 import com.bradleytenuta.stoutandabout.effects.PubPolygonsEffect
 import com.bradleytenuta.stoutandabout.effects.StandardStyleEffect
+import com.bradleytenuta.stoutandabout.geofencing.PubVisitTracker
 import com.mapbox.maps.MapboxExperimental
 import com.mapbox.maps.extension.compose.MapEffect
 import com.mapbox.maps.extension.compose.MapboxMap
@@ -24,7 +27,9 @@ fun StoutAndAboutMap(
     mapViewportState: MapViewportState,
     isFreeRoam: Boolean,
     modifier: Modifier = Modifier,
-    puckModel: PuckModel
+    puckModel: PuckModel,
+    onPubsEntered: (List<Pub>) -> Unit = {},
+    visitTracker: PubVisitTracker = PubDataStore.visitTracker
 ) {
     MapboxMap(
         modifier = modifier.fillMaxSize(),
@@ -40,7 +45,10 @@ fun StoutAndAboutMap(
     ) {
         StandardStyleEffect()
         PubPolygonsEffect()
-        LocationVisitEffect()
+        LocationVisitEffect(
+            onPubsEntered = onPubsEntered,
+            visitTracker = visitTracker
+        )
         FreeRoamEffect(isFreeRoam = isFreeRoam, mapViewportState = mapViewportState)
 
         MapEffect(puckModel) { mapView ->

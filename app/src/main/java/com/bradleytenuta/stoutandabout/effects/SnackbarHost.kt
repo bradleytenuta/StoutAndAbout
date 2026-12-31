@@ -15,11 +15,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bradleytenuta.stoutandabout.R
 import com.bradleytenuta.stoutandabout.ui.theme.RubberHoseBlack
+
+const val MR_STOUT_SNACKBAR_TEST_TAG = "mr_stout_snackbar_message"
 
 @Composable
 fun BoxScope.SnackbarHost(hostState: SnackbarHostState) {
@@ -54,11 +58,14 @@ fun BoxScope.SnackbarHost(hostState: SnackbarHostState) {
                 Text(
                     text = snackbarData.visuals.message,
                     modifier = Modifier
+                        .testTag(MR_STOUT_SNACKBAR_TEST_TAG)
                         .padding(bottom = 50.dp, end = 90.dp) // Moved up by 10 units
                         .padding(horizontal = 20.dp),
                     style = MaterialTheme.typography.titleMedium,
                     color = RubberHoseBlack,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
