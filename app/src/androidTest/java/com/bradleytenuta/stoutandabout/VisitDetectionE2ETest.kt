@@ -5,6 +5,7 @@ import android.content.Context
 import android.location.Location
 import android.location.LocationManager
 import android.location.provider.ProviderProperties
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -23,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 
 /**
@@ -37,52 +39,74 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class VisitDetectionE2ETest {
 
+    private lateinit var appContext: Context
+    private lateinit var locationManager: LocationManager
+    private val registeredProviders = mutableListOf<String>()
+    private var modifiedPubStore = false
+
     @get:Rule(order = 0)
     val locationPermissionRule: GrantPermissionRule = GrantPermissionRule.grant(
         Manifest.permission.ACCESS_FINE_LOCATION,
         Manifest.permission.ACCESS_COARSE_LOCATION
     )
 
+    /**
+     * Configure mock GPS providers and initialize PubDataStore BEFORE MainActivity launches
+     * so Mapbox's LocationComponentPlugin attaches directly to mock providers on the first test.
+     */
     @get:Rule(order = 1)
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val mockLocationRule = object : ExternalResource() {
+        override fun before() {
+            appContext = InstrumentationRegistry.getInstrumentation().targetContext
+            locationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-    private lateinit var appContext: Context
-    private lateinit var locationManager: LocationManager
-    private val registeredProviders = mutableListOf<String>()
+            val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("appops set ${appContext.packageName} android:mock_location allow")
+            ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+
+            registerMockProvider(LocationManager.GPS_PROVIDER)
+            registerMockProvider(LocationManager.FUSED_PROVIDER)
+            assertTrue(
+                "At least one mock location provider must be registered",
+                registeredProviders.isNotEmpty()
+            )
+
+            // Seed initial location outside all pubs (Hyde Park) before MainActivity launches so
+            // subsequent pub-entry fixes always represent a genuine movement transition.
+            injectGpsFix(longitude = -0.165730, latitude = 51.507268)
+
+            runBlocking {
+                PubDataStore.initialize(appContext)
+            }
+            PubDataStore.visitTracker.reset()
+        }
+
+        override fun after() {
+            registeredProviders.forEach { provider ->
+                runCatching { locationManager.removeTestProvider(provider) }
+            }
+            registeredProviders.clear()
+        }
+    }
+
+    @get:Rule(order = 2)
+    val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Before
     fun setUp() {
-        appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        locationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-
-        // Allow this test process to push mock GPS locations to the emulator's LocationManager.
-        InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("appops set ${appContext.packageName} android:mock_location allow")
-            .close()
-
-        registerMockProvider(LocationManager.GPS_PROVIDER)
-        registerMockProvider(LocationManager.FUSED_PROVIDER)
-
-        // Ensure london-pubs.geojson and SpatialPubIndex are fully initialized.
-        runBlocking {
-            if (PubDataStore.spatialIndex.value.isEmpty()) {
-                PubDataStore.initialize(appContext)
-            }
-        }
+        modifiedPubStore = false
         PubDataStore.visitTracker.reset()
-        composeRule.waitUntil(timeoutMillis = 15_000) {
+        composeRule.waitUntil(timeoutMillis = 20_000) {
             !PubDataStore.spatialIndex.value.isEmpty()
         }
     }
 
     @After
     fun tearDown() {
-        registeredProviders.forEach { provider ->
-            runCatching { locationManager.removeTestProvider(provider) }
-        }
-        registeredProviders.clear()
-        runBlocking {
-            PubDataStore.initialize(appContext)
+        if (modifiedPubStore) {
+            runBlocking {
+                PubDataStore.initialize(appContext, forceReload = true)
+            }
         }
         PubDataStore.visitTracker.reset()
     }
@@ -90,9 +114,7 @@ class VisitDetectionE2ETest {
     @Test
     fun polygonPubFix_triggersInstantMrStoutAcknowledgement() {
         // The Railway Tavern (way/31235539) — Polygon pub
-        injectGpsFix(longitude = -0.083403, latitude = 51.517498)
-
-        composeRule.waitUntil(timeoutMillis = 10_000) {
+        injectGpsFixUntil(longitude = -0.083403, latitude = 51.517498) {
             PubDataStore.activePubs.value.any { it.id == "way/31235539" }
         }
 
@@ -104,9 +126,7 @@ class VisitDetectionE2ETest {
     @Test
     fun pointOnlyPubFix_triggersInstantMrStoutAcknowledgement() {
         // King of Prussia (node/451152) — Point-only pub
-        injectGpsFix(longitude = -0.194608, latitude = 51.600840)
-
-        composeRule.waitUntil(timeoutMillis = 10_000) {
+        injectGpsFixUntil(longitude = -0.194608, latitude = 51.600840) {
             PubDataStore.activePubs.value.any { it.id == "node/451152" }
         }
 
@@ -127,12 +147,11 @@ class VisitDetectionE2ETest {
             JsonObject().apply { addProperty("name", "The Anchor") },
             "node/synthetic-anchor"
         )
+        modifiedPubStore = true
         PubDataStore.setFeaturesForTesting(listOf(pubA, pubB))
 
         // Inject coordinate overlapping both buffered Point zones simultaneously.
-        injectGpsFix(longitude = -0.120020, latitude = 51.510000)
-
-        composeRule.waitUntil(timeoutMillis = 10_000) {
+        injectGpsFixUntil(longitude = -0.120020, latitude = 51.510000) {
             PubDataStore.activePubIds.value == setOf("node/synthetic-crown", "node/synthetic-anchor")
         }
 
@@ -142,9 +161,7 @@ class VisitDetectionE2ETest {
             .assertTextContains("The Anchor", substring = true)
 
         // Move outside all pubs to Hyde Park control point and assert activePubs clears cleanly.
-        injectGpsFix(longitude = -0.165730, latitude = 51.507268)
-
-        composeRule.waitUntil(timeoutMillis = 10_000) {
+        injectGpsFixUntil(longitude = -0.165730, latitude = 51.507268) {
             PubDataStore.activePubs.value.isEmpty()
         }
         assertTrue(PubDataStore.activePubIds.value.isEmpty())
@@ -167,6 +184,27 @@ class VisitDetectionE2ETest {
             )
             locationManager.setTestProviderEnabled(providerName, true)
             registeredProviders.add(providerName)
+        }
+    }
+
+    private fun injectGpsFixUntil(
+        longitude: Double,
+        latitude: Double,
+        timeoutMillis: Long = 45_000,
+        condition: () -> Boolean
+    ) {
+        var lastInjectedMs = 0L
+        var attempt = 0
+        composeRule.waitUntil(timeoutMillis = timeoutMillis) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastInjectedMs >= 500L) {
+                // Alternate by ~1 cm so LocationManager/Mapbox do not suppress identical retries.
+                val microOffset = if (attempt % 2 == 0) 0.0 else 1e-7
+                injectGpsFix(longitude + microOffset, latitude)
+                attempt++
+                lastInjectedMs = now
+            }
+            condition()
         }
     }
 

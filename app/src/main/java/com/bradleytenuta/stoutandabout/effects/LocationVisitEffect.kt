@@ -1,5 +1,6 @@
 package com.bradleytenuta.stoutandabout.effects
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +27,7 @@ fun LocationVisitEffect(
     visitTracker: PubVisitTracker = PubDataStore.visitTracker
 ) {
     val spatialIndex by PubDataStore.spatialIndex.collectAsState()
+    val currentSpatialIndex by rememberUpdatedState(spatialIndex)
     val currentOnPubsEntered by rememberUpdatedState(onPubsEntered)
     var lastKnownPoint by remember { mutableStateOf<Point?>(null) }
 
@@ -48,12 +50,17 @@ fun LocationVisitEffect(
 
     val mapView = mapViewInstance ?: return
 
-    DisposableEffect(mapView, spatialIndex, visitTracker) {
+    DisposableEffect(mapView, visitTracker) {
         val listener = OnIndicatorPositionChangedListener { point ->
             lastKnownPoint = point
-            if (!spatialIndex.isEmpty()) {
-                val update = visitTracker.onLocationUpdate(point, spatialIndex)
+            val index = currentSpatialIndex
+            if (!index.isEmpty()) {
+                val update = visitTracker.onLocationUpdate(point, index)
                 if (update.newlyEnteredPubs.isNotEmpty()) {
+                    Log.d(
+                        "LocationVisitEffect",
+                        "Entered pubs: ${update.newlyEnteredPubs.joinToString { it.displayName }}"
+                    )
                     currentOnPubsEntered(update.newlyEnteredPubs)
                 }
             }

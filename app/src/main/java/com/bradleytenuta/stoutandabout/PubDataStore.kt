@@ -11,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.InputStreamReader
 
@@ -19,6 +21,7 @@ import java.io.InputStreamReader
  */
 object PubDataStore {
     private const val TAG = "PubDataStore"
+    private val initMutex = Mutex()
 
     private val _pubs = MutableStateFlow<List<Pub>>(emptyList())
     val pubs: StateFlow<List<Pub>> = _pubs.asStateFlow()
@@ -34,29 +37,34 @@ object PubDataStore {
      * Initializes the store by reading the GeoJSON file from assets on [Dispatchers.IO]
      * and precomputing the buffered JTS [SpatialPubIndex] once on [Dispatchers.Default].
      */
-    suspend fun initialize(context: Context) {
-        try {
-            val rawJson = withContext(Dispatchers.IO) {
-                context.assets.open("london-pubs.geojson").use { inputStream ->
-                    InputStreamReader(inputStream).readText()
+    suspend fun initialize(context: Context, forceReload: Boolean = false) {
+        initMutex.withLock {
+            if (!forceReload && !_spatialIndex.value.isEmpty()) {
+                return
+            }
+            try {
+                val rawJson = withContext(Dispatchers.IO) {
+                    context.assets.open("london-pubs.geojson").use { inputStream ->
+                        InputStreamReader(inputStream).readText()
+                    }
                 }
-            }
 
-            val (loadedPubs, builtIndex) = withContext(Dispatchers.Default) {
-                val featureCollection = FeatureCollection.fromJson(rawJson)
-                val pubsList = featureCollection.features()?.map { Pub(it) } ?: emptyList()
-                val index = SpatialPubIndex.build(pubsList)
-                pubsList to index
-            }
+                val (loadedPubs, builtIndex) = withContext(Dispatchers.Default) {
+                    val featureCollection = FeatureCollection.fromJson(rawJson)
+                    val pubsList = featureCollection.features()?.map { Pub(it) } ?: emptyList()
+                    val index = SpatialPubIndex.build(pubsList)
+                    pubsList to index
+                }
 
-            _pubs.value = loadedPubs
-            _spatialIndex.value = builtIndex
-            Log.d(
-                TAG,
-                "Successfully loaded ${loadedPubs.size} pubs and indexed ${builtIndex.size} zones."
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Error loading pubs GeoJSON", e)
+                _pubs.value = loadedPubs
+                _spatialIndex.value = builtIndex
+                Log.d(
+                    TAG,
+                    "Successfully loaded ${loadedPubs.size} pubs and indexed ${builtIndex.size} zones."
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Error loading pubs GeoJSON", e)
+            }
         }
     }
 
