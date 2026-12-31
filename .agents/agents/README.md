@@ -11,7 +11,7 @@ can load one of these briefs alongside its listed skills.
 | [rubber-hose-ui-designer.md](./rubber-hose-ui-designer.md) | Jetpack Compose UI, Forced Day/Night Theme & Mr Stout Copy | `rubber-hose-ui-and-mr-stout`, `stout-docs-router` | `R1`, `R12`, Map HUD & all screens |
 | [firebase-backend-architect.md](./firebase-backend-architect.md) | Room, DataStore, Points Ledger, Firebase Sync & Split the G AI | `firebase-sync-and-points`, `split-the-g-minigame`, `stout-docs-router` | `R7`, `R8`, `R9`, `R10`, `R11` |
 | [android-qa-automation-engineer.md](./android-qa-automation-engineer.md) | Android Emulator E2E Automation & Regression QA | `emulator-e2e-qa`, `stout-docs-router` | `R1–R12` verification |
-| [docs-and-requirements-maintainer.md](./docs-and-requirements-maintainer.md) | Syncing `Gemini.md`, Skills, GitHub Wiki & Google Docs | `stout-docs-router` | Cross-cutting documentation parity |
+| [docs-and-requirements-maintainer.md](./docs-and-requirements-maintainer.md) | Syncing `Gemini.md`, Skills & GitHub Wiki | `stout-docs-router` | Cross-cutting documentation parity |
 
 ## Usage Pattern
 

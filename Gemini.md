@@ -8,14 +8,14 @@
 
 ## 1. Authoritative Documentation Sources (Always Check Before Building)
 
-All detailed product, design, architecture, and QA knowledge lives in **four single-source-of-truth documents**, synced across both the **GitHub Wiki** and **Google Drive (`Stout & About` folder `1tbAvZ9EMJ4PrIAZx-6iArZ3O-2omyCSN`)**:
+All detailed product, design, architecture, and QA knowledge lives exclusively in **four single-source-of-truth pages on the GitHub Wiki** (`git@github.com:bradleytenuta/StoutAndAbout.wiki.git`):
 
-| Document | GitHub Wiki Page | Google Doc ID | When to Read |
-| --- | --- | --- | --- |
-| **AI Developer Onboarding Guide** | [AI-Developer-Onboarding-Guide](https://github.com/bradleytenuta/StoutAndAbout/wiki/AI-Developer-Onboarding-Guide) | `18cgTSEA56N-XStUDnAby98UPLjy5kW_YEMI6h6LS5S4` | Repo setup, pinned versions, codebase map, current Mapbox/visit baseline, tech debt. |
-| **Product Requirements & Feature Tracker** | [Product-Requirements-and-Feature-Tracker](https://github.com/bradleytenuta/StoutAndAbout/wiki/Product-Requirements-and-Feature-Tracker) | `1ts2DJxfMk3xo05JgF9Az3wszaNV7J4gnK-7YSS1aHJ0` | Requirements `R1–R12` completion status, locked-in decisions, Post-V1 backlog, 4-phase roadmap. |
-| **UI/UX Design System & Mr Stout Brand Guide** | [UI-UX-Design-System-and-Mr-Stout-Brand-Guide](https://github.com/bradleytenuta/StoutAndAbout/wiki/UI-UX-Design-System-and-Mr-Stout-Brand-Guide) | `1H9HNdUJNXNb7wcl175FclDvmFuR9J9ATj8awmdp7rCQ` | Rubber Hose colors, forced 9pm Day/Night theme, fonts, Map HUD wireframe, silent/no-haptics rule, Mr Stout persona, static 3D avatars. |
-| **Technical Design & QA Playbook** | [Technical-Design-and-QA-Playbook](https://github.com/bradleytenuta/StoutAndAbout/wiki/Technical-Design-and-QA-Playbook) | `1T9jELklV66gS3jTLn9kKN-xVyVl-_oturjypDzaYb40` | Geofencing & overlap rules, Room/Firebase schemas, UK monthly GeoJSON Action, Split the G Camera+AI spec, Emulator E2E QA matrix. |
+| Document | GitHub Wiki Page | When to Read |
+| --- | --- | --- |
+| **AI Developer Onboarding Guide** | [AI-Developer-Onboarding-Guide](https://github.com/bradleytenuta/StoutAndAbout/wiki/AI-Developer-Onboarding-Guide) | Repo setup, pinned versions, codebase map, current Mapbox/visit baseline, tech debt. |
+| **Product Requirements & Feature Tracker** | [Product-Requirements-and-Feature-Tracker](https://github.com/bradleytenuta/StoutAndAbout/wiki/Product-Requirements-and-Feature-Tracker) | Requirements `R1–R12` completion status, locked-in decisions, Post-V1 backlog, 4-phase roadmap. |
+| **UI/UX Design System & Mr Stout Brand Guide** | [UI-UX-Design-System-and-Mr-Stout-Brand-Guide](https://github.com/bradleytenuta/StoutAndAbout/wiki/UI-UX-Design-System-and-Mr-Stout-Brand-Guide) | Rubber Hose colors, forced 9pm Day/Night theme, fonts, Map HUD wireframe, silent/no-haptics rule, Mr Stout persona, static 3D avatars. |
+| **Technical Design & QA Playbook** | [Technical-Design-and-QA-Playbook](https://github.com/bradleytenuta/StoutAndAbout/wiki/Technical-Design-and-QA-Playbook) | Geofencing & overlap rules, Room/Firebase schemas, UK monthly GeoJSON Action, Split the G Camera+AI spec, Emulator E2E QA matrix. |
 
 - **Official Mapbox Docs (Primary SDK Source of Truth):** https://docs.mapbox.com/android/maps/guides/
 
@@ -25,7 +25,7 @@ All detailed product, design, architecture, and QA knowledge lives in **four sin
 
 Activate the relevant progressive-disclosure skill instead of re-deriving rules:
 
-- **`.agents/skills/stout-docs-router/SKILL.md`** — Fetch/sync GitHub Wiki & Google Docs (`gdocs`/`gdrive`) and update requirement status after shipping.
+- **`.agents/skills/stout-docs-router/SKILL.md`** — Fetch/update the GitHub Wiki pages (`StoutAndAbout.wiki.git`) and update requirement status after shipping.
 - **`.agents/skills/mapbox-3d-and-geofencing/SKILL.md`** — Mapbox Compose effects, `LocationPuck3D`, Follow vs. Free Roam, JTS `STRtree`, instant/overlap visits, UK GeoJSON pipeline, optional background nudges.
 - **`.agents/skills/rubber-hose-ui-and-mr-stout/SKILL.md`** — 3-color palette, forced `21:00–05:59` local-clock Night Mode, Rubber Hose typography/borders, Google Maps/Uber Map HUD, silent/no-haptics mandate, Mr Stout Mickey-Mouse copy.
 - **`.agents/skills/firebase-sync-and-points/SKILL.md`** — Guest-first Room + DataStore schemas, daily-per-pub point ledger, single-prod Email/Password Firebase Auth + Firestore sync, Leaderboard, and Delete Account compliance.

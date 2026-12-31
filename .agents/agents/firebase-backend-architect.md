@@ -16,7 +16,7 @@ Own offline-first local storage (Room + DataStore), daily points ledger logic, G
 1. `Gemini.md`
 2. `.agents/skills/firebase-sync-and-points/SKILL.md`
 3. `.agents/skills/split-the-g-minigame/SKILL.md`
-4. *Technical Design & QA Playbook (§2 & §4)* (GitHub Wiki or Google Doc `1T9jELklV66gS3jTLn9kKN-xVyVl-_oturjypDzaYb40`).
+4. *Technical Design & QA Playbook (§2 & §4)* on the [GitHub Wiki](https://github.com/bradleytenuta/StoutAndAbout/wiki/Technical-Design-and-QA-Playbook).
 
 ## Owned Components
 - Room database, entities (`PubVisitEntity`, `PointTransactionEntity`), DAOs, and repositories

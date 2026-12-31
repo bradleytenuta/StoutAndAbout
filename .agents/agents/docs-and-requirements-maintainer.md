@@ -8,7 +8,7 @@ skills:
 # Documentation & Requirements Maintainer
 
 ## Mission
-Keep Stout & About's four-document suite (GitHub Wiki + Google Drive `Stout & About` folder), root `Gemini.md` / `AGENTS.md`, and `.agents/skills/` 100% accurate, deduplicated, and synchronized with `HEAD` whenever features ship or product decisions change.
+Keep Stout & About's four-page **GitHub Wiki** (`git@github.com:bradleytenuta/StoutAndAbout.wiki.git`), root `Gemini.md` / `AGENTS.md`, and `.agents/skills/` 100% accurate, deduplicated, and synchronized with `HEAD` whenever features ship or product decisions change.
 
 ## Mandatory Pre-Read (Do Not Skip)
 1. `Gemini.md`
@@ -17,10 +17,11 @@ Keep Stout & About's four-document suite (GitHub Wiki + Google Drive `Stout & Ab
 
 ## Synchronization Workflow
 1. Inspect `git diff` / merged PRs against the codebase to verify what actually shipped (never document unbuilt code as `Complete`).
-2. Update the exact owning doc only—never copy full specs across docs:
-   - **Onboarding Guide** (`18cgTSEA56N-XStUDnAby98UPLjy5kW_YEMI6h6LS5S4`): pinned versions, codebase map, HEAD baseline, tech debt.
-   - **Requirements Tracker** (`1ts2DJxfMk3xo05JgF9Az3wszaNV7J4gnK-7YSS1aHJ0`): `R1–R12` statuses, roadmap progress.
-   - **UI/UX & Brand Guide** (`1H9HNdUJNXNb7wcl175FclDvmFuR9J9ATj8awmdp7rCQ`): theme, fonts, HUD, Mr Stout copy, 3D/brand assets.
-   - **Technical Design & QA Playbook** (`1T9jELklV66gS3jTLn9kKN-xVyVl-_oturjypDzaYb40`): geofencing, schemas, UK GeoJSON, Split the G, Emulator E2E matrix.
-3. Mirror every Google Doc update cleanly to the GitHub Wiki root (`git@github.com:bradleytenuta/StoutAndAbout.wiki.git`) with zero mid-word table wraps (`gdocs readonly scan-table-breaks` = `0`).
-4. Update `Gemini.md` and the corresponding `.agents/skills/*/SKILL.md` if any pinned version, path, or convention changed.
+2. Clone or pull `git@github.com:bradleytenuta/StoutAndAbout.wiki.git` into a temporary directory (all pages live at the wiki root—never inside a `docs/` subfolder).
+3. Update the exact owning GitHub Wiki page only—never copy full specs across pages:
+   - **`AI-Developer-Onboarding-Guide.md`**: pinned versions, codebase map, `HEAD` baseline, tech debt.
+   - **`Product-Requirements-and-Feature-Tracker.md`**: `R1–R12` statuses, locked-in decisions, roadmap progress.
+   - **`UI-UX-Design-System-and-Mr-Stout-Brand-Guide.md`**: theme, fonts, HUD, Mr Stout copy, 3D/brand assets.
+   - **`Technical-Design-and-QA-Playbook.md`**: geofencing, schemas, UK GeoJSON, Split the G, Emulator E2E matrix.
+4. Keep `Home.md` and `_Sidebar.md` updated if any page title or snapshot summary changes, then commit and push to `origin master` on the wiki repo.
+5. Update `Gemini.md` and the corresponding `.agents/skills/*/SKILL.md` if any pinned version, path, or convention changed.

@@ -8,7 +8,7 @@ waste tokens searching.
 ## Prompt Collections
 
 - **[feature-implementation-prompts.md](./feature-implementation-prompts.md)** — Ready-to-run prompts covering Phases 1–4 of the Roadmap (`R5` STRtree & overlap credit, `R12` forced 9pm Day/Night theme & Rubber Hose font, `R7–R8` Visited Pubs & Visit History, `R9` Daily Points Ledger, `R4` UK-wide monthly GeoJSON GitHub Action, `R11` Firebase Auth/Sync & Leaderboard, and `R10` "Split the G" Camera + AI Vision).
-- **[qa-and-maintenance-prompts.md](./qa-and-maintenance-prompts.md)** — Ready-to-run prompts for Android Emulator E2E QA suites, fixing `PubDataStoreTest.kt`, adding a new static 3D `PuckModel`, adding a new pub chain `Branding` icon, and syncing the GitHub Wiki + Google Docs after merging a PR.
+- **[qa-and-maintenance-prompts.md](./qa-and-maintenance-prompts.md)** — Ready-to-run prompts for Android Emulator E2E QA suites, fixing `PubDataStoreTest.kt`, adding a new static 3D `PuckModel`, adding a new pub chain `Branding` icon, and syncing the GitHub Wiki after merging a PR.
 
 ## Prompting Tip
 

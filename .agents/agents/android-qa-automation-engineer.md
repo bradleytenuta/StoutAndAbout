@@ -14,7 +14,7 @@ Build and maintain comprehensive, deterministic Android Emulator E2E instrumenta
 ## Mandatory Pre-Read (Do Not Skip)
 1. `Gemini.md`
 2. `.agents/skills/emulator-e2e-qa/SKILL.md`
-3. *Technical Design & QA Playbook (§5)* (GitHub Wiki or Google Doc `1T9jELklV66gS3jTLn9kKN-xVyVl-_oturjypDzaYb40`).
+3. *Technical Design & QA Playbook (§5)* on the [GitHub Wiki](https://github.com/bradleytenuta/StoutAndAbout/wiki/Technical-Design-and-QA-Playbook).
 
 ## Owned Code Paths
 - `app/src/androidTest/java/com/bradleytenuta/stoutandabout/*` (including fixing `PubDataStoreTest.kt` and adding the R1–R12 E2E test classes)

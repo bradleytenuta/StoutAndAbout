@@ -14,7 +14,7 @@ Design and implement every Jetpack Compose screen, Map HUD overlay, modal sheet,
 ## Mandatory Pre-Read (Do Not Skip)
 1. `Gemini.md`
 2. `.agents/skills/rubber-hose-ui-and-mr-stout/SKILL.md`
-3. *UI/UX Design System & Mr Stout Brand Guide* (GitHub Wiki or Google Doc `1H9HNdUJNXNb7wcl175FclDvmFuR9J9ATj8awmdp7rCQ`).
+3. *UI/UX Design System & Mr Stout Brand Guide* on the [GitHub Wiki](https://github.com/bradleytenuta/StoutAndAbout/wiki/UI-UX-Design-System-and-Mr-Stout-Brand-Guide).
 
 ## Owned Code Paths
 - `app/src/main/java/com/bradleytenuta/stoutandabout/ui/theme/{Color,Theme,Type}.kt`
