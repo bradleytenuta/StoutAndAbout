@@ -22,3 +22,7 @@ This repository follows the cross-agent customization layout under `.agents/`. *
 ./gradlew testDebugUnitTest
 ./gradlew connectedDebugAndroidTest
 ```
+
+## GitHub Issue Workflow Rule
+
+Whenever making a code change or opening a PR to resolve a GitHub Issue, update that issue before finishing: check off completed acceptance criteria and E2E verification boxes, update its `Current Status` and `status:*` label (e.g. `status: in-review` once the PR is ready), and leave a comment linking the PR and verification results.
