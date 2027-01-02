@@ -37,8 +37,9 @@ import org.junit.runner.RunWith
  * Preferences DataStore, Bottom Navigation Bar, and Visited Pubs passport list).
  *
  * Verified London pub coordinates from `assets/london-pubs.geojson`:
- * - The Railway Tavern (`way/31235539`, EC2M 7NX): (-0.083403, 51.517498)
- * - Punch Tavern (`relation/7037852`, EC4Y 8DT): (-0.104902, 51.513985)
+ * - The Railway Tavern (`way/31235539`, EC2M 7NX, Greene King, non-overlapping Polygon): (-0.083403, 51.517498)
+ * - King of Prussia (`node/451152`, N3 1DH, Default, non-overlapping Point): (-0.194608, 51.600840)
+ * - Punch Tavern (`relation/7037852`, EC4Y 8DT) overlapping `The Punch Tavern` (`way/220287079`, EC4Y 1DE): (-0.104902, 51.513985)
  * - Control outside all pubs (Hyde Park): (-0.165730, 51.507268)
  */
 @RunWith(AndroidJUnit4::class)
@@ -121,16 +122,16 @@ class VisitHistoryE2ETest {
             !PubDataStore.spatialIndex.value.isEmpty()
         }
 
-        // 2. Inject GPS fix for The Railway Tavern (way/31235539)
+        // 2. Inject GPS fix for The Railway Tavern (way/31235539, non-overlapping Greene King Polygon)
         injectGpsFixUntil(longitude = -0.083403, latitude = 51.517498) {
             PubDataStore.activePubs.value.any { it.id == "way/31235539" } &&
                 hasRecordedPubInRoom("way/31235539")
         }
 
-        // 3. Inject GPS fix for Punch Tavern (relation/7037852)
-        injectGpsFixUntil(longitude = -0.104902, latitude = 51.513985) {
-            PubDataStore.activePubs.value.any { it.id == "relation/7037852" } &&
-                hasRecordedPubInRoom("relation/7037852")
+        // 3. Inject GPS fix for King of Prussia (node/451152, non-overlapping Point pub)
+        injectGpsFixUntil(longitude = -0.194608, latitude = 51.600840) {
+            PubDataStore.activePubs.value.any { it.id == "node/451152" } &&
+                hasRecordedPubInRoom("node/451152")
         }
 
         // 4. Navigate to Pubs & History -> Visited Pubs and assert both pubs + unique count = 2
@@ -138,7 +139,7 @@ class VisitHistoryE2ETest {
             .assertIsDisplayed()
             .performClick()
 
-        assertBothVisitedPubsDisplayed()
+        assertTwoDistinctVisitedPubsDisplayed()
 
         // 5. Simulate app kill & cold relaunch in Guest mode:
         //    - Close MainActivity
@@ -158,7 +159,47 @@ class VisitHistoryE2ETest {
         }
         composeRule.onNodeWithTag(NAV_TAB_PUBS_TEST_TAG).performClick()
 
-        assertBothVisitedPubsDisplayed()
+        assertTwoDistinctVisitedPubsDisplayed()
+    }
+
+    @Test
+    fun visitingOverlappingPunchTavernCoordinate_persistsAllOverlappingPubsInVisitedPubs() {
+        activeScenario = ActivityScenario.launch(MainActivity::class.java)
+
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            !PubDataStore.spatialIndex.value.isEmpty()
+        }
+
+        // In london-pubs.geojson, Punch Tavern (relation/7037852) and The Punch Tavern (way/220287079)
+        // share overlapping polygons at (-0.104902, 51.513985); both must be recorded immediately.
+        injectGpsFixUntil(longitude = -0.104902, latitude = 51.513985) {
+            hasRecordedPubInRoom("relation/7037852") && hasRecordedPubInRoom("way/220287079")
+        }
+
+        composeRule.onNodeWithTag(NAV_TAB_PUBS_TEST_TAG)
+            .assertIsDisplayed()
+            .performClick()
+
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag("visited_pub_card_relation/7037852")
+                .fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithTag("visited_pub_card_way/220287079")
+                    .fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag(VISITED_PUBS_UNIQUE_COUNT_TEST_TAG)
+            .assertIsDisplayed()
+            .assertTextEquals("2")
+
+        composeRule.onNodeWithTag("visited_pub_card_relation/7037852")
+            .assertIsDisplayed()
+            .assertTextContains("Punch Tavern", substring = true)
+            .assertTextContains("EC4Y 8DT", substring = true)
+
+        composeRule.onNodeWithTag("visited_pub_card_way/220287079")
+            .assertIsDisplayed()
+            .assertTextContains("The Punch Tavern", substring = true)
+            .assertTextContains("EC4Y 1DE", substring = true)
     }
 
     @Test
@@ -181,11 +222,11 @@ class VisitHistoryE2ETest {
         assertTrue(reloaded.backgroundNudgesEnabled)
     }
 
-    private fun assertBothVisitedPubsDisplayed() {
+    private fun assertTwoDistinctVisitedPubsDisplayed() {
         composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.onAllNodesWithTag("visited_pub_card_way/31235539")
                 .fetchSemanticsNodes().isNotEmpty() &&
-                composeRule.onAllNodesWithTag("visited_pub_card_relation/7037852")
+                composeRule.onAllNodesWithTag("visited_pub_card_node/451152")
                     .fetchSemanticsNodes().isNotEmpty()
         }
 
@@ -199,10 +240,10 @@ class VisitHistoryE2ETest {
             .assertTextContains("EC2M 7NX", substring = true)
             .assertTextContains("First visited:", substring = true)
 
-        composeRule.onNodeWithTag("visited_pub_card_relation/7037852")
+        composeRule.onNodeWithTag("visited_pub_card_node/451152")
             .assertIsDisplayed()
-            .assertTextContains("Punch Tavern", substring = true)
-            .assertTextContains("EC4Y 8DT", substring = true)
+            .assertTextContains("King of Prussia", substring = true)
+            .assertTextContains("N3 1DH", substring = true)
             .assertTextContains("First visited:", substring = true)
     }
 
