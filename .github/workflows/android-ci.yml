@@ -52,7 +52,9 @@ jobs:
           } > gradle.properties
 
       - name: Assemble Debug & Run Unit Tests
-        run: ./gradlew assembleDebug testDebugUnitTest --stacktrace
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug testDebugUnitTest --stacktrace
 
       - name: Upload Unit Test Reports
         if: always()
@@ -116,7 +118,9 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 600
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: |
+            chmod +x gradlew
+            ./gradlew connectedDebugAndroidTest --stacktrace
 
       - name: Upload Android Emulator Test Reports
         if: always()
