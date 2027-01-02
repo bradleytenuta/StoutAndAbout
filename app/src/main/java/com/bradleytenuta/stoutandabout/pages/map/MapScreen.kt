@@ -11,7 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.bradleytenuta.stoutandabout.AppDependencies
 import com.bradleytenuta.stoutandabout.PubDataStore
+import com.bradleytenuta.stoutandabout.data.repository.VisitRepository
 import com.bradleytenuta.stoutandabout.domain.PuckModel
 import com.bradleytenuta.stoutandabout.effects.SnackbarHost
 import com.bradleytenuta.stoutandabout.geofencing.MrStoutCopy
@@ -25,8 +28,13 @@ class MapScreen {
     @Composable
     fun Content(
         puckModel: PuckModel = PuckModel.BEER_BOTTLE,
-        visitTracker: PubVisitTracker = PubDataStore.visitTracker
+        visitTracker: PubVisitTracker = PubDataStore.visitTracker,
+        visitRepository: VisitRepository? = null
     ) {
+        val context = LocalContext.current
+        val resolvedVisitRepository = remember(context, visitRepository) {
+            visitRepository ?: AppDependencies.getVisitRepository(context)
+        }
         val mapViewportState = rememberMapViewportState()
         var isFreeRoam by remember { mutableStateOf(false) }
         val snackbarHostState = remember { SnackbarHostState() }
@@ -39,6 +47,12 @@ class MapScreen {
                 puckModel = puckModel,
                 visitTracker = visitTracker,
                 onPubsEntered = { newlyEnteredPubs ->
+                    // Persist every confirmed pub entry immediately (including overlaps)
+                    // on applicationScope so tab switches never cancel the Room write.
+                    AppDependencies.applicationScope.launch {
+                        resolvedVisitRepository.recordPubEntries(newlyEnteredPubs)
+                    }
+
                     val message = MrStoutCopy.pubEntryMessage(newlyEnteredPubs)
                     if (message != null) {
                         scope.launch {

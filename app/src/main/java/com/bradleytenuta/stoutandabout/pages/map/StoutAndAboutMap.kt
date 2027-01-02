@@ -37,10 +37,10 @@ fun StoutAndAboutMap(
         compass = {},
         scaleBar = {},
         logo = {
-            Logo(contentPadding = PaddingValues(start = 12.dp, bottom = 36.dp))
+            Logo(contentPadding = PaddingValues(start = 12.dp, bottom = 12.dp))
         },
         attribution = {
-            Attribution(contentPadding = PaddingValues(start = 100.dp, bottom = 36.dp))
+            Attribution(contentPadding = PaddingValues(start = 100.dp, bottom = 12.dp))
         }
     ) {
         StandardStyleEffect()

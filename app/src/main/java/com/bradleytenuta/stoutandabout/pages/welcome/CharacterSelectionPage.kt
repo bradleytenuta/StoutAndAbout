@@ -1,6 +1,7 @@
 package com.bradleytenuta.stoutandabout.pages.welcome
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,8 +31,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bradleytenuta.stoutandabout.domain.PuckModel
-import com.bradleytenuta.stoutandabout.ui.theme.RubberHoseBlack
-import com.bradleytenuta.stoutandabout.ui.theme.RubberHoseWhite
+import com.bradleytenuta.stoutandabout.ui.components.RubberHoseStyle
+import com.bradleytenuta.stoutandabout.ui.theme.LocalIsNightTheme
 
 class CharacterSelectionPage {
     @Composable
@@ -40,6 +41,9 @@ class CharacterSelectionPage {
         onComplete: () -> Unit
     ) {
         var selectedModel by remember { mutableStateOf<PuckModel?>(null) }
+        val isNight = LocalIsNightTheme.current
+        val cardSurface = RubberHoseStyle.cardSurfaceColor(isNight)
+        val inkColor = RubberHoseStyle.inkColor(isNight)
 
         Column(
             modifier = Modifier
@@ -51,7 +55,7 @@ class CharacterSelectionPage {
             Text(
                 text = "Choose Your Character",
                 style = MaterialTheme.typography.headlineLarge,
-                color = RubberHoseBlack,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(32.dp))
@@ -65,21 +69,23 @@ class CharacterSelectionPage {
                     onClick = {
                         selectedModel = model
                     },
+                    border = BorderStroke(RubberHoseStyle.BorderWidth, inkColor),
                     colors = CardDefaults.cardColors(
-                        containerColor = RubberHoseWhite,
-                        contentColor = RubberHoseBlack
+                        containerColor = cardSurface,
+                        contentColor = inkColor
                     )
                 ) {
                     Row(
                         modifier = Modifier
                             .padding(16.dp)
-                            .alpha(if (selectedModel == model) 1.0f else 0.4f),
+                            .alpha(if (selectedModel == model) 1.0f else 0.5f),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val context = LocalContext.current
                         val bitmap = remember(model.previewImagePath) {
-                            val inputStream = context.assets.open(model.previewImagePath)
-                            BitmapFactory.decodeStream(inputStream).asImageBitmap()
+                            context.assets.open(model.previewImagePath).use { inputStream ->
+                                BitmapFactory.decodeStream(inputStream).asImageBitmap()
+                            }
                         }
                         Image(
                             bitmap = bitmap,
@@ -90,7 +96,7 @@ class CharacterSelectionPage {
                         Text(
                             text = model.displayName,
                             style = MaterialTheme.typography.titleLarge,
-                            color = RubberHoseBlack
+                            color = inkColor
                         )
                     }
                 }

@@ -2,16 +2,16 @@ package com.bradleytenuta.stoutandabout.effects
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.bradleytenuta.stoutandabout.util.AppClock
 import com.mapbox.maps.extension.compose.style.BooleanValue
 import com.mapbox.maps.extension.compose.style.standard.LightPresetValue
 import com.mapbox.maps.extension.compose.style.standard.MapboxStandardStyle
 import com.mapbox.maps.extension.compose.style.standard.rememberStandardStyleState
-import java.util.Calendar
 
 @Composable
 fun StandardStyleEffect() {
     val lightPreset = remember {
-        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val hour = AppClock.currentLocalTime().hour
         when (hour) {
             in 6..8 -> LightPresetValue.DAWN
             in 9..17 -> LightPresetValue.DAY

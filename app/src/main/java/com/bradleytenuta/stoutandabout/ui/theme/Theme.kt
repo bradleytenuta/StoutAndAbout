@@ -1,20 +1,21 @@
 package com.bradleytenuta.stoutandabout.ui.theme
 
 import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.bradleytenuta.stoutandabout.util.AppClock
+import java.time.Clock
+
+val LocalIsNightTheme = compositionLocalOf { false }
 
 private val DarkColorScheme = darkColorScheme(
     primary = RubberHoseWhite,
@@ -22,12 +23,15 @@ private val DarkColorScheme = darkColorScheme(
     tertiary = RubberHoseBlack,
     background = RubberHoseBlack,
     surface = RubberHoseBlack,
+    surfaceVariant = RubberHoseBlack,
     onPrimary = RubberHoseBlack,
     onSecondary = RubberHoseBlack,
     onTertiary = RubberHoseWhite,
     onBackground = RubberHoseWhite,
     onSurface = RubberHoseWhite,
-    primaryContainer = RubberHoseWhite,
+    onSurfaceVariant = RubberHoseParchment,
+    outline = RubberHoseWhite,
+    primaryContainer = RubberHoseParchment,
     onPrimaryContainer = RubberHoseBlack
 )
 
@@ -37,44 +41,52 @@ private val LightColorScheme = lightColorScheme(
     tertiary = RubberHoseParchment,
     background = RubberHoseParchment,
     surface = RubberHoseParchment,
+    surfaceVariant = RubberHoseWhite,
     onPrimary = RubberHoseWhite,
     onSecondary = RubberHoseBlack,
     onTertiary = RubberHoseBlack,
     onBackground = RubberHoseBlack,
     onSurface = RubberHoseBlack,
+    onSurfaceVariant = RubberHoseBlack,
+    outline = RubberHoseBlack,
     primaryContainer = RubberHoseBlack,
     onPrimaryContainer = RubberHoseWhite
 )
 
+/**
+ * Forced local-clock Day/Night Rubber Hose theme:
+ * - Day Mode (06:00–20:59): Parchment background, White elevated surfaces, Black ink.
+ * - Night Mode (21:00–05:59): Black background/surfaces, White ink, Parchment accents.
+ * Ignores OS dark-mode preference and keeps dynamicColor disabled permanently.
+ */
 @Composable
 fun StoutAboutTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is disabled by default to maintain the Rubber Hose aesthetic
+    clock: Clock = AppClock.clock,
+    darkTheme: Boolean = AppClock.isNightTime(clock),
+    @Suppress("UNUSED_PARAMETER")
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
+            val activity = view.context as? Activity ?: return@SideEffect
+            val window = activity.window
+            @Suppress("DEPRECATION")
             window.statusBarColor = Color.Transparent.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalIsNightTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }

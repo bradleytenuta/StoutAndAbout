@@ -19,8 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.bradleytenuta.stoutandabout.domain.PuckModel
-import com.bradleytenuta.stoutandabout.ui.theme.RubberHoseBlack
-import com.bradleytenuta.stoutandabout.ui.theme.RubberHoseParchment
 import kotlinx.coroutines.launch
 
 class WelcomeScreen {
@@ -37,7 +35,7 @@ class WelcomeScreen {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(RubberHoseParchment),
+                .background(MaterialTheme.colorScheme.background),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -82,9 +80,9 @@ class WelcomeScreen {
             ) {
                 repeat(2) { iteration ->
                     val color = if (pagerState.currentPage == iteration) {
-                        RubberHoseBlack
+                        MaterialTheme.colorScheme.onBackground
                     } else {
-                        RubberHoseBlack.copy(alpha = 0.2f)
+                        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.25f)
                     }
                     Box(
                         modifier = Modifier

@@ -9,6 +9,9 @@ data class Pub(
     val feature: Feature
 ) {
     val id: String? = feature.id()
+    val canonicalId: String
+        get() = id?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "unnamed_${displayName}_${postcode.orEmpty()}".hashCode().toString()
     val name: String? = feature.getStringPropertyOrNull("name")
     val displayName: String
         get() = name?.trim()?.takeIf { it.isNotEmpty() } ?: UNNAMED_PUB_DISPLAY_NAME

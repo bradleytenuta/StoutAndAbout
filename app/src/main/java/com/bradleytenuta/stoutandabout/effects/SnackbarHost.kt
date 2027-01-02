@@ -31,7 +31,7 @@ fun BoxScope.SnackbarHost(hostState: SnackbarHostState) {
         hostState = hostState,
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .padding(bottom = 100.dp) // Moved further up to avoid overlap with buttons
+            .padding(bottom = 84.dp)
             .fillMaxWidth()
     ) { snackbarData ->
         Box(

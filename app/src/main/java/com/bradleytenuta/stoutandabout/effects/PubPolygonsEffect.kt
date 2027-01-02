@@ -48,8 +48,7 @@ fun PubPolygonsEffect() {
 
             spatialIndex.indexedPubs.forEach { indexed ->
                 val markerPoint = indexed.centroid ?: return@forEach
-                val brandEnum = Branding.entries.find { it.brandName == indexed.pub.brand }
-                    ?: Branding.DEFAULT
+                val brandEnum = Branding.fromBrandName(indexed.pub.brand)
                 val iconBitmap = brandingIcons[brandEnum] ?: return@forEach
 
                 tempIconMarkers.add(
