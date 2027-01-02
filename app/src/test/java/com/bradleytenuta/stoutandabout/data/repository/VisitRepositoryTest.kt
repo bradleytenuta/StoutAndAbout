@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
@@ -34,8 +35,20 @@ class VisitRepositoryTest {
             this.visits.value = this.visits.value + visits
         }
 
-        override fun observeVisitedPubs(): Flow<List<VisitedPubSummary>> = visits.map { list ->
-            list.groupBy { it.pubId }
+        private fun matchesEscapedQuery(visit: PubVisitEntity, escapedQuery: String): Boolean {
+            if (escapedQuery.isEmpty()) return true
+            val needle = escapedQuery
+                .replace("\\%", "%")
+                .replace("\\_", "_")
+                .replace("\\\\", "\\")
+                .lowercase()
+            return visit.pubName.lowercase().contains(needle) ||
+                (visit.brand?.lowercase()?.contains(needle) == true) ||
+                (visit.postcode?.lowercase()?.contains(needle) == true)
+        }
+
+        private fun summarize(list: List<PubVisitEntity>): List<VisitedPubSummary> {
+            return list.groupBy { it.pubId }
                 .values
                 .map { group ->
                     val latest = group.maxBy { it.enteredAtEpochMs }
@@ -57,11 +70,32 @@ class VisitRepositoryTest {
                 )
         }
 
+        override fun observeVisitedPubs(): Flow<List<VisitedPubSummary>> =
+            visits.map { summarize(it) }
+
+        override fun searchVisitedPubs(escapedQuery: String): Flow<List<VisitedPubSummary>> =
+            visits.map { list -> summarize(list.filter { matchesEscapedQuery(it, escapedQuery) }) }
+
         override fun observeUniqueVisitedPubCount(): Flow<Int> =
             visits.map { list -> list.map { it.pubId }.distinct().size }
 
+        override fun observeTotalVisitCount(): Flow<Int> =
+            visits.map { it.size }
+
         override fun observeAllVisits(): Flow<List<PubVisitEntity>> =
             visits.map { list -> list.sortedByDescending { it.enteredAtEpochMs } }
+
+        override fun searchAllVisits(escapedQuery: String): Flow<List<PubVisitEntity>> =
+            visits.map { list ->
+                list.filter { matchesEscapedQuery(it, escapedQuery) }
+                    .sortedByDescending { it.enteredAtEpochMs }
+            }
+
+        override fun observeVisitsForPub(pubId: String): Flow<List<PubVisitEntity>> =
+            visits.map { list ->
+                list.filter { it.pubId == pubId }
+                    .sortedByDescending { it.enteredAtEpochMs }
+            }
 
         override suspend fun getAllVisitsOnce(): List<PubVisitEntity> =
             visits.value.sortedByDescending { it.enteredAtEpochMs }
@@ -145,6 +179,7 @@ class VisitRepositoryTest {
 
         assertEquals(2, inserted.size)
         assertEquals(2, repository.uniqueVisitedPubCount.first())
+        assertEquals(2, repository.totalVisitCount.first())
         assertEquals(setOf("node/1", "node/2"), repository.visitedPubs.first().map { it.pubId }.toSet())
     }
 
@@ -166,6 +201,7 @@ class VisitRepositoryTest {
         repository.recordPubEntries(listOf(railway))
 
         assertEquals(2, repository.uniqueVisitedPubCount.first())
+        assertEquals(3, repository.totalVisitCount.first())
         assertEquals(3, repository.allVisits.first().size)
 
         val summaries = repository.visitedPubs.first()
@@ -175,5 +211,87 @@ class VisitRepositoryTest {
         assertEquals(2, railwaySummary.visitCount)
         assertEquals("2027-01-02", railwaySummary.firstVisitedLocalDate)
         assertEquals("2027-01-04", railwaySummary.lastVisitedLocalDate)
+    }
+
+    @Test
+    fun observeVisitHistory_recordsSameDayRepeatVisitsInReverseChronologicalOrder() = runTest {
+        val dao = FakePubVisitDao()
+        val firstTime = Instant.parse("2027-01-02T14:00:00Z")
+        val secondTime = Instant.parse("2027-01-02T16:15:30Z")
+        var currentClock = Clock.fixed(firstTime, ZoneOffset.UTC)
+        val repository = VisitRepository(pubVisitDao = dao, clockProvider = { currentClock })
+
+        val railway = pub(
+            id = "way/31235539",
+            name = "The Railway Tavern",
+            brand = "Greene King",
+            postcode = "EC2M 7NX"
+        )
+
+        repository.recordPubEntries(listOf(railway))
+        currentClock = Clock.fixed(secondTime, ZoneOffset.UTC)
+        repository.recordPubEntries(listOf(railway))
+
+        val history = repository.observeVisitHistory().first()
+        assertEquals(1, history.size)
+        val group = history.first()
+        assertEquals(2, group.summary.visitCount)
+        assertEquals(2, group.visits.size)
+        assertEquals(secondTime.toEpochMilli(), group.visits[0].enteredAtEpochMs)
+        assertEquals(firstTime.toEpochMilli(), group.visits[1].enteredAtEpochMs)
+        assertEquals("2027-01-02", group.visits[0].localDate)
+        assertEquals("2027-01-02", group.visits[1].localDate)
+    }
+
+    @Test
+    fun observeVisitHistory_filtersByPubNameBrandAndPostcode() = runTest {
+        val dao = FakePubVisitDao()
+        var currentClock = Clock.fixed(Instant.parse("2027-01-02T12:00:00Z"), ZoneOffset.UTC)
+        val repository = VisitRepository(pubVisitDao = dao, clockProvider = { currentClock })
+
+        val railway = pub(
+            id = "way/31235539",
+            name = "The Railway Tavern",
+            brand = "Greene King",
+            postcode = "EC2M 7NX"
+        )
+        val kingOfPrussia = pub(
+            id = "node/451152",
+            name = "King of Prussia",
+            brand = null,
+            postcode = "N3 1DH"
+        )
+        val gilpinsBell = pub(
+            id = "relation/2981008",
+            name = "The Gilpin's Bell",
+            brand = "Wetherspoon",
+            postcode = "N18 2XF"
+        )
+
+        repository.recordPubEntries(listOf(railway))
+        currentClock = Clock.fixed(Instant.parse("2027-01-02T13:00:00Z"), ZoneOffset.UTC)
+        repository.recordPubEntries(listOf(kingOfPrussia))
+        currentClock = Clock.fixed(Instant.parse("2027-01-02T14:00:00Z"), ZoneOffset.UTC)
+        repository.recordPubEntries(listOf(gilpinsBell))
+
+        assertEquals(
+            listOf("way/31235539"),
+            repository.observeVisitHistory("Railway").first().map { it.summary.pubId }
+        )
+        assertEquals(
+            listOf("relation/2981008"),
+            repository.observeVisitHistory("wetherspoon").first().map { it.summary.pubId }
+        )
+        assertEquals(
+            listOf("node/451152"),
+            repository.observeVisitHistory("n3 1dh").first().map { it.summary.pubId }
+        )
+        assertTrue(repository.observeVisitHistory("DoesNotExist").first().isEmpty())
+    }
+
+    @Test
+    fun escapeLikeQuery_escapesSqlWildcardsAndTrimsWhitespace() {
+        assertEquals("", VisitRepository.escapeLikeQuery("   "))
+        assertEquals("50\\%\\_\\\\pub", VisitRepository.escapeLikeQuery("  50%_\\pub  "))
     }
 }

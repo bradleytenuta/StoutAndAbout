@@ -2,6 +2,8 @@ package com.bradleytenuta.stoutandabout.util
 
 import com.bradleytenuta.stoutandabout.domain.Branding
 import com.bradleytenuta.stoutandabout.pages.pubs.formatPassportDate
+import com.bradleytenuta.stoutandabout.pages.pubs.formatVisitCountLabel
+import com.bradleytenuta.stoutandabout.pages.pubs.formatVisitTimestamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,8 +41,15 @@ class AppClockAndBrandingTest {
     }
 
     @Test
-    fun formatPassportDate_formatsIsoDateForDisplay() {
+    fun formatHelpers_formatPassportDateVisitCountAndTimestampCleanly() {
         assertEquals("2 Jan 2027", formatPassportDate("2027-01-02"))
         assertEquals("invalid-date", formatPassportDate("invalid-date"))
+
+        assertEquals("1 visit", formatVisitCountLabel(1))
+        assertEquals("2 visits", formatVisitCountLabel(2))
+        assertEquals("4 visits", formatVisitCountLabel(4))
+
+        val epochMs = Instant.parse("2027-01-02T17:30:45Z").toEpochMilli()
+        assertEquals("2 Jan 2027 • 17:30:45", formatVisitTimestamp(epochMs, ZoneOffset.UTC))
     }
 }
