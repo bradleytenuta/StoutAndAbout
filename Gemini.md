@@ -60,12 +60,14 @@ Activate the relevant progressive-disclosure skill instead of re-deriving rules:
 8. **Guest-First Auth & Single-Prod Firebase:** Guests persist visits/points locally in Room/DataStore. Email & Password is the sole Firebase Auth provider for V1 (single prod project); signing in migrates guest data and unlocks the Leaderboard.
 9. **V1 Mini-Game ("Split the G"):** In-pub Map HUD button → Mini-Game menu → CameraX pint photo verified securely via Google Cloud AI (Gemini Vision, never client-side API key) for `+1` bonus point/pub/day.
 10. **Emulator E2E Verification Required:** Every implemented requirement must include automated Android Emulator E2E tests (`androidTest`) verifying real UI and injected GPS/clock behavior before merging.
+11. **GitHub Issue Lifecycle Sync:** Whenever making a code change or opening a PR to resolve a GitHub Issue, always update the linked issue before finishing: check off completed acceptance criteria and E2E verification checkboxes in the issue body, update its `Current Status` and `status:*` label (e.g. `status: not-started` / `status: partial` → `status: in-review` while the PR is open, or `status: complete` once merged), and add a brief comment linking the PR and test verification results.
 
 ---
 
 ## 5. Fast Codebase Map
 
-- `StoutAndAboutApplication.kt` / `PubDataStore.kt` — Async startup GeoJSON load (`assets/london-pubs.geojson`, 3,182 features) into `StateFlow<List<Pub>>`.
+- `StoutAndAboutApplication.kt` / `PubDataStore.kt` — Async startup GeoJSON load (`assets/london-pubs.geojson`, 3,182 features) into `StateFlow<List<Pub>>`, shared `SpatialPubIndex`, and reactive `activePubs`.
+- `geofencing/` — `SpatialPubIndex.kt` (JTS `STRtree` + buffered zones), `PubVisitTracker.kt` (overlap dual-credit + `activePubs`), `MrStoutCopy.kt`.
 - `MainActivity.kt` / `StatusBarProtection.kt` — Edge-to-edge host, Mapbox `PermissionsManager`, onboarding vs. map routing.
 - `pages/welcome/` — `WelcomeScreen.kt`, `LocationPermissionPage.kt`, `CharacterSelectionPage.kt`.
 - `pages/map/` — `MapScreen.kt`, `StoutAndAboutMap.kt`, `FreeRoamButton.kt`.
