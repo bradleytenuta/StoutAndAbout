@@ -18,5 +18,17 @@ enum class Branding(
     DEFAULT(
         brandName = "",
         iconPath = "branding/default.png"
-    )
+    );
+
+    companion object {
+        fun fromBrandName(brand: String?): Branding {
+            val normalized = brand?.trim()?.takeIf { it.isNotEmpty() } ?: return DEFAULT
+            entries.firstOrNull {
+                it != DEFAULT && it.brandName.equals(normalized, ignoreCase = true)
+            }?.let { return it }
+            return entries.firstOrNull {
+                it != DEFAULT && normalized.contains(it.brandName, ignoreCase = true)
+            } ?: DEFAULT
+        }
+    }
 }
