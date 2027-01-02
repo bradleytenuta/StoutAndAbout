@@ -20,7 +20,7 @@ import com.mapbox.maps.extension.compose.style.ColorValue
 import com.mapbox.maps.extension.compose.style.DoubleValue
 import com.mapbox.maps.extension.compose.style.layers.generated.FillExtrusionLayer
 import com.mapbox.maps.extension.compose.style.sources.GeoJSONData
-import com.mapbox.maps.extension.compose.style.sources.generated.rememberGeoJsonSourceState
+import com.mapbox.maps.extension.compose.style.sources.generated.GeoJsonSourceState
 import com.mapbox.maps.plugin.annotation.generated.PointAnnotationOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,7 +29,10 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PubPolygonsEffect() {
     val spatialIndex by PubDataStore.spatialIndex.collectAsState()
-    val sourceState = rememberGeoJsonSourceState()
+    // Avoid rememberGeoJsonSourceState() here: it uses rememberSaveable and tries to parcel
+    // ~9.8 MB of buffered GeoJSON features into SavedInstanceState on Activity stop, causing
+    // TransactionTooLargeException (1 MB Binder limit). PubDataStore already retains the data.
+    val sourceState = remember { GeoJsonSourceState(sourceId = "pubs-geojson-source") }
     val context = LocalContext.current
 
     val brandingIcons = remember(context) {
