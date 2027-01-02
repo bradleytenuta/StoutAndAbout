@@ -266,7 +266,10 @@ class VisitHistoryE2ETest {
             .assertIsDisplayed()
             .assertTextEquals("2")
 
-        composeRule.onNodeWithTag(visitHistoryCountTestTag("way/31235539"))
+        composeRule.onNodeWithTag(
+            visitHistoryCountTestTag("way/31235539"),
+            useUnmergedTree = true
+        )
             .assertIsDisplayed()
             .assertTextEquals("2 visits")
 
