@@ -17,6 +17,10 @@ Requirements & Feature Tracker (R7–R9, R11)*.
 All users start as **Guests** with full offline local persistence—never force
 login before exploring the map.
 
+> **AGP 9.3.1 + Kotlin 2.2.10 Build Nuance:** Use **KSP `2.3.x`** (pinned `2.3.16`, decoupled from the Kotlin version prefix) with Room `2.8.5` (`ksp(libs.androidx.room.compiler)`) and Preferences DataStore `1.3.0`. Legacy `kapt` and `<kotlin>-<ksp>` plugin versions fail under AGP 9's built-in Kotlin support.
+>
+> **Shipped R7 Baseline:** `StoutAndAboutDatabase` (`stout_and_about.db`), `PubVisitEntity` (`pub_visits`), `VisitedPubSummary`, `PubVisitDao`, `VisitRepository`, `UserPreferencesRepository` (`user_prefs`), and `AppDependencies` (with `applicationScope` so tab switches never cancel in-flight Room writes).
+
 ### Room Tables
 1. **`pub_visits` (`PubVisitEntity`)**:
    - `visitId: String` (UUID PK)

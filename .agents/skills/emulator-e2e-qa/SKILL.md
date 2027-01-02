@@ -20,9 +20,11 @@ Use these real coordinates with `adb emu geo fix <lng> <lat>` (note: `adb` takes
 | --- | --- | --- | --- |
 | Branded Polygon | The Railway Tavern (`way/31235539`, EC2M 7NX) | Polygon • Greene King | `adb emu geo fix -0.083403 51.517498` |
 | Second Branded Polygon | The Gilpin's Bell (`relation/2981008`) | Polygon • Wetherspoon | `adb emu geo fix -0.065438 51.610057` |
-| Default Brand Polygon | Punch Tavern (`relation/7037852`, EC4Y 8DT) | Polygon • Default | `adb emu geo fix -0.104902 51.513985` |
+| Default Brand Polygon *(Overlapping OSM Pair)* | Punch Tavern (`relation/7037852`, EC4Y 8DT) & The Punch Tavern (`way/220287079`, EC4Y 1DE) | Overlapping Polygons • Default | `adb emu geo fix -0.104902 51.513985` |
 | Point-Only Pub | King of Prussia (`node/451152`, N3 1DH) | Point • Default | `adb emu geo fix -0.194608 51.600840` |
 | Outside Any Pub | Hyde Park Center (control point) | Open Space | `adb emu geo fix -0.165730 51.507268` |
+
+> **Dataset Overlap Nuance (`Punch Tavern`):** In `assets/london-pubs.geojson`, `Punch Tavern` (`relation/7037852`) and `The Punch Tavern` (`way/220287079`) share overlapping building polygons at `-0.104902 51.513985`. Under the R5 overlap dual-credit rule, visiting that coordinate legitimately logs **2** unique `pubId`s. For non-overlapping single-pub count tests, pair `The Railway Tavern` (`way/31235539`), `The Gilpin's Bell` (`relation/2981008`), or `King of Prussia` (`node/451152`); use `Punch Tavern` specifically to verify real-dataset overlapping persistence.
 
 ## 2. E2E Architecture & Determinism Rules
 
@@ -30,6 +32,8 @@ Use these real coordinates with `adb emu geo fix <lng> <lat>` (note: `adb` takes
 2. **Injectable Clock:** Never hardcode `Calendar.getInstance()` or `LocalDate.now()` directly inside untestable lambdas—inject a `Clock` so `ThemeAndMascotE2ETest` can assert 14:00 Day Mode vs. 22:00 Night Mode (ignoring OS dark mode) and `DailyPointsLedgerE2ETest` can advance midnight.
 3. **Firebase Local Emulator:** Point `FirebaseAuth` and `FirebaseFirestore` to `10.0.2.2` emulators during `androidTest` runs so `FirebaseSyncAndLeaderboardE2ETest` never mutates production data.
 4. **Fake AI Verifier:** Inject a fake `SplitTheGVerifier` during `SplitTheGMiniGameE2ETest` to test pass/fail/offline states deterministically at zero cloud cost.
+5. **Cold-Restart Disk Persistence Pattern:** Never kill the app process directly from inside an in-process instrumentation test (it kills the JUnit runner). Instead, use `createEmptyComposeRule()` + `ActivityScenario.launch(MainActivity::class.java)`, close the scenario (`scenario.close()`), call `AppDependencies.resetForColdRestartTesting()` (closes Room so SQLite reopens cold from disk) + `PubDataStore.visitTracker.reset()`, park GPS at Hyde Park, and launch a fresh `ActivityScenario`.
+6. **Compose Card Semantics:** Put `Modifier.semantics(mergeDescendants = true) {}` on list cards with `testTag`s so `onNodeWithTag(...).assertTextContains(...)` asserts child text cleanly and improves TalkBack accessibility.
 
 ## 3. Required Test Classes (2–3 Assertions per Requirement)
 
@@ -44,6 +48,8 @@ Use these real coordinates with `adb emu geo fix <lng> <lat>` (note: `adb` takes
 - `ThemeAndMascotE2ETest` (`R12`): Forced Day (`14:00`) vs. Night (`22:00`) theme overriding OS dark mode, Mr Stout drawable assertion.
 
 ## 4. Local & CI Commands
+
+GitHub Actions CI (`.github/workflows/android-ci.yml`) runs `assembleDebug`, `testDebugUnitTest`, and `connectedDebugAndroidTest` on `ubuntu-latest` with KVM enabled and `reactivecircus/android-emulator-runner@v2` (`api-level: 36`, `target: google_apis`, `arch: x86_64`, `disable-animations: true`). Ensure `MAPBOX_DOWNLOADS_TOKEN` is set in GitHub Actions Secrets or Variables, and keep `gradlew` executable (`100755`) in Git.
 
 ```bash
 # Build & unit tests

@@ -17,7 +17,7 @@ against the official [Mapbox Android SDK Guides](https://docs.mapbox.com/android
 - `pages/map/StoutAndAboutMap.kt` — `MapboxMap` host, Logo/Attribution padding, `LocationPuck3D`.
 - `effects/StandardStyleEffect.kt` — `MapboxStandardStyle` with `show3dObjects = true` and local-hour lighting (`DAWN` 6–8, `DAY` 9–17, `DUSK` 18–20, `NIGHT` 21–5).
 - `effects/FreeRoamEffect.kt` — Follow Mode (`zoom = 17.0`, `pitch = 45.0`, `SyncWithLocationPuck`, all 7 gestures disabled) vs. Free Roam (gestures enabled within UK bounds `[-10.85, 49.82]` to `[2.02, 59.48]`, `minZoom = 5.0`).
-- `effects/PubPolygonsEffect.kt` — JTS buffering (`0.00001°` Polygon/MultiPolygon, `0.00010°` Point/LineString), `FillExtrusionLayer` (`"pubs-extrusion-layer"`, `#D8BFD8`, height `100.0`, opacity `0.9`), centroid `PointAnnotationGroup` brand icons (`iconSize = 0.5`, `maxZoom = 20.0`). *(Clean up unused `circleMarkers` / `CircleAnnotationGroup` when editing.)*
+- `effects/PubPolygonsEffect.kt` — Renders shared `SpatialPubIndex` buffered zones into `FillExtrusionLayer` (`"pubs-extrusion-layer"`, `#D8BFD8`, height `100.0`, opacity `0.9`) and centroid `PointAnnotationGroup` brand icons (`Branding.fromBrandName`, `iconSize = 0.5`, `maxZoom = 20.0`). **Always instantiate `GeoJsonSourceState` with `remember { GeoJsonSourceState(sourceId = "pubs-geojson-source") }`—never `rememberGeoJsonSourceState()`** (see Guardrail #5 below).
 - `effects/LocationVisitEffect.kt` — Current baseline `OnIndicatorPositionChangedListener`.
 - `util/GeometryUtils.kt` — Bidirectional Mapbox GeoJSON ↔ JTS helpers.
 - `domain/PuckModel.kt`, `domain/Branding.kt`, `domain/Pub.kt`, `PubDataStore.kt`.
@@ -28,6 +28,7 @@ against the official [Mapbox Android SDK Guides](https://docs.mapbox.com/android
 2. **Follow Mode Guardrail:** Never enable manual pan/zoom/rotate/pitch in Follow Mode—only unlock gestures when `isFreeRoam == true`.
 3. **Static 3D Avatars Only (`PuckModel.kt`):** Mapbox `LocationPuck3D` does not support animations yet. Only add static upright `.glb` objects (< 500 KB, centered at origin, upright on Y-axis) with a matching `256×256` PNG preview in `assets/model/`. **Never create a 3D model for Mr Stout.**
 4. **Effect Decomposition:** Keep every new map concern isolated as its own `@Composable` effect invoked inside `StoutAndAboutMap`'s `MapboxMap { ... }` lambda.
+5. **Avoid `rememberGeoJsonSourceState()` for Large Datasets (`TransactionTooLargeException`):** Mapbox Compose's `rememberGeoJsonSourceState()` uses `rememberSaveable` under the hood and parcels the entire inlined `GeoJSONData` into Android's `SavedInstanceState` `Bundle` on Activity stop. With 3,182 buffered pub polygons (~9.87 MB), this exceeds Android's 1 MB Binder limit and crashes the app whenever backgrounded or recreated. Always use `remember { GeoJsonSourceState(sourceId = "pubs-geojson-source") }` instead and let `PubDataStore` retain the dataset in memory.
 
 ## 3. Target Geofencing & Visit Detection Spec (R5)
 
