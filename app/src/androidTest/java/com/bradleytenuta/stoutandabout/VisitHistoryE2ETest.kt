@@ -7,6 +7,8 @@ import android.location.LocationManager
 import android.location.provider.ProviderProperties
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -14,13 +16,22 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.bradleytenuta.stoutandabout.domain.PuckModel
 import com.bradleytenuta.stoutandabout.pages.NAV_TAB_PUBS_TEST_TAG
+import com.bradleytenuta.stoutandabout.pages.pubs.PUBS_TAB_HISTORY_TEST_TAG
 import com.bradleytenuta.stoutandabout.pages.pubs.VISITED_PUBS_UNIQUE_COUNT_TEST_TAG
+import com.bradleytenuta.stoutandabout.pages.pubs.VISIT_HISTORY_SEARCH_CLEAR_TEST_TAG
+import com.bradleytenuta.stoutandabout.pages.pubs.VISIT_HISTORY_SEARCH_INPUT_TEST_TAG
+import com.bradleytenuta.stoutandabout.pages.pubs.VISIT_HISTORY_TOTAL_VISITS_TEST_TAG
+import com.bradleytenuta.stoutandabout.pages.pubs.visitHistoryCardTestTag
+import com.bradleytenuta.stoutandabout.pages.pubs.visitHistoryCountTestTag
+import com.bradleytenuta.stoutandabout.pages.pubs.visitHistoryTimestampTestTag
+import com.bradleytenuta.stoutandabout.pages.pubs.visitHistoryToggleTestTag
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -33,8 +44,9 @@ import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 
 /**
- * Automated Android Emulator E2E tests for Requirement R7 (Local Room persistence,
- * Preferences DataStore, Bottom Navigation Bar, and Visited Pubs passport list).
+ * Automated Android Emulator E2E tests for Requirements R7 (Local Room persistence,
+ * Preferences DataStore, Bottom Navigation Bar, Visited Pubs passport) and R8 (Searchable
+ * chronological Visit History with repeat-visit counters and local timestamps).
  *
  * Verified London pub coordinates from `assets/london-pubs.geojson`:
  * - The Railway Tavern (`way/31235539`, EC2M 7NX, Greene King, non-overlapping Polygon): (-0.083403, 51.517498)
@@ -125,13 +137,13 @@ class VisitHistoryE2ETest {
         // 2. Inject GPS fix for The Railway Tavern (way/31235539, non-overlapping Greene King Polygon)
         injectGpsFixUntil(longitude = -0.083403, latitude = 51.517498) {
             PubDataStore.activePubs.value.any { it.id == "way/31235539" } &&
-                hasRecordedPubInRoom("way/31235539")
+                recordedVisitCountInRoom("way/31235539") >= 1
         }
 
         // 3. Inject GPS fix for King of Prussia (node/451152, non-overlapping Point pub)
         injectGpsFixUntil(longitude = -0.194608, latitude = 51.600840) {
             PubDataStore.activePubs.value.any { it.id == "node/451152" } &&
-                hasRecordedPubInRoom("node/451152")
+                recordedVisitCountInRoom("node/451152") >= 1
         }
 
         // 4. Navigate to Pubs & History -> Visited Pubs and assert both pubs + unique count = 2
@@ -141,10 +153,7 @@ class VisitHistoryE2ETest {
 
         assertTwoDistinctVisitedPubsDisplayed()
 
-        // 5. Simulate app kill & cold relaunch in Guest mode:
-        //    - Close MainActivity
-        //    - Close Room DB & drop in-memory repository cache so SQLite reopens cold from disk
-        //    - Reset in-memory visit tracker and park GPS in Hyde Park (outside all pubs)
+        // 5. Simulate app kill & cold relaunch in Guest mode
         activeScenario?.close()
         activeScenario = null
         AppDependencies.resetForColdRestartTesting()
@@ -173,7 +182,8 @@ class VisitHistoryE2ETest {
         // In london-pubs.geojson, Punch Tavern (relation/7037852) and The Punch Tavern (way/220287079)
         // share overlapping polygons at (-0.104902, 51.513985); both must be recorded immediately.
         injectGpsFixUntil(longitude = -0.104902, latitude = 51.513985) {
-            hasRecordedPubInRoom("relation/7037852") && hasRecordedPubInRoom("way/220287079")
+            recordedVisitCountInRoom("relation/7037852") >= 1 &&
+                recordedVisitCountInRoom("way/220287079") >= 1
         }
 
         composeRule.onNodeWithTag(NAV_TAB_PUBS_TEST_TAG)
@@ -200,6 +210,162 @@ class VisitHistoryE2ETest {
             .assertIsDisplayed()
             .assertTextContains("The Punch Tavern", substring = true)
             .assertTextContains("EC4Y 1DE", substring = true)
+    }
+
+    @Test
+    fun repeatVisitSameDay_displaysTwoVisitsWithTwoDistinctTimestamps_inVisitHistory() {
+        activeScenario = ActivityScenario.launch(MainActivity::class.java)
+
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            !PubDataStore.spatialIndex.value.isEmpty()
+        }
+
+        // 1. First visit to The Railway Tavern (way/31235539)
+        injectGpsFixUntil(longitude = -0.083403, latitude = 51.517498) {
+            PubDataStore.activePubs.value.any { it.id == "way/31235539" } &&
+                recordedVisitCountInRoom("way/31235539") == 1
+        }
+        val firstVisitEpochMs = runBlocking {
+            AppDependencies.getVisitRepository(appContext)
+                .getAllVisitsOnce()
+                .first { it.pubId == "way/31235539" }
+                .enteredAtEpochMs
+        }
+
+        // 2. Exit to Hyde Park so activePubIds clears completely
+        injectGpsFixUntil(longitude = -0.165730, latitude = 51.507268) {
+            PubDataStore.activePubs.value.isEmpty()
+        }
+
+        // Wait at least 1.1 seconds past the first visit so HH:mm:ss timestamps are visibly distinct
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            System.currentTimeMillis() - firstVisitEpochMs >= 1_100L
+        }
+
+        // 3. Re-enter The Railway Tavern on the same day -> must record a 2nd visit
+        injectGpsFixUntil(longitude = -0.083403, latitude = 51.517498) {
+            PubDataStore.activePubs.value.any { it.id == "way/31235539" } &&
+                recordedVisitCountInRoom("way/31235539") == 2
+        }
+
+        // 4. Open Pubs & History -> Visit History tab
+        composeRule.onNodeWithTag(NAV_TAB_PUBS_TEST_TAG)
+            .assertIsDisplayed()
+            .performClick()
+
+        composeRule.onNodeWithTag(PUBS_TAB_HISTORY_TEST_TAG)
+            .assertIsDisplayed()
+            .performClick()
+
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag(visitHistoryCardTestTag("way/31235539"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag(VISIT_HISTORY_TOTAL_VISITS_TEST_TAG)
+            .assertIsDisplayed()
+            .assertTextEquals("2")
+
+        composeRule.onNodeWithTag(
+            visitHistoryCountTestTag("way/31235539"),
+            useUnmergedTree = true
+        )
+            .assertIsDisplayed()
+            .assertTextEquals("2 visits")
+
+        // 5. Expand the card to verify 2 distinct chronological local-time timestamps
+        composeRule.onNodeWithTag(visitHistoryToggleTestTag("way/31235539"))
+            .performClick()
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag(visitHistoryTimestampTestTag("way/31235539"))
+                .fetchSemanticsNodes().size == 2
+        }
+
+        val timestampNodes = composeRule
+            .onAllNodesWithTag(visitHistoryTimestampTestTag("way/31235539"))
+        timestampNodes.assertCountEquals(2)
+
+        val renderedTimestamps = timestampNodes.fetchSemanticsNodes().map { node ->
+            node.config[SemanticsProperties.Text].joinToString("") { it.text }
+        }
+        assertEquals(2, renderedTimestamps.size)
+        assertTrue("Timestamps must be non-blank", renderedTimestamps.all { it.isNotBlank() })
+        assertEquals(
+            "Expected 2 distinct timestamps in Visit History, got $renderedTimestamps",
+            2,
+            renderedTimestamps.toSet().size
+        )
+    }
+
+    @Test
+    fun visitHistorySearch_filtersLiveByPubNameBrandAndPostcode() {
+        activeScenario = ActivityScenario.launch(MainActivity::class.java)
+
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            !PubDataStore.spatialIndex.value.isEmpty()
+        }
+
+        // Visit 2 distinct pubs with different names, brands, and postcodes
+        injectGpsFixUntil(longitude = -0.083403, latitude = 51.517498) {
+            recordedVisitCountInRoom("way/31235539") >= 1
+        }
+        injectGpsFixUntil(longitude = -0.194608, latitude = 51.600840) {
+            recordedVisitCountInRoom("node/451152") >= 1
+        }
+
+        // Navigate to Pubs & History -> Visit History tab
+        composeRule.onNodeWithTag(NAV_TAB_PUBS_TEST_TAG)
+            .assertIsDisplayed()
+            .performClick()
+        composeRule.onNodeWithTag(PUBS_TAB_HISTORY_TEST_TAG)
+            .assertIsDisplayed()
+            .performClick()
+
+        // Initially both pubs appear
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag(visitHistoryCardTestTag("way/31235539"))
+                .fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithTag(visitHistoryCardTestTag("node/451152"))
+                    .fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // 1. Search by pub name: "Railway" -> only The Railway Tavern remains
+        composeRule.onNodeWithTag(VISIT_HISTORY_SEARCH_INPUT_TEST_TAG)
+            .assertIsDisplayed()
+            .performTextInput("Railway")
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag(visitHistoryCardTestTag("node/451152"))
+                .fetchSemanticsNodes().isEmpty() &&
+                composeRule.onAllNodesWithTag(visitHistoryCardTestTag("way/31235539"))
+                    .fetchSemanticsNodes().size == 1
+        }
+        composeRule.onNodeWithTag(visitHistoryCardTestTag("way/31235539")).assertIsDisplayed()
+
+        // 2. Clear and search by postcode: "N3 1DH" -> only King of Prussia remains
+        composeRule.onNodeWithTag(VISIT_HISTORY_SEARCH_CLEAR_TEST_TAG).performClick()
+        composeRule.onNodeWithTag(VISIT_HISTORY_SEARCH_INPUT_TEST_TAG).performTextInput("N3 1DH")
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag(visitHistoryCardTestTag("way/31235539"))
+                .fetchSemanticsNodes().isEmpty() &&
+                composeRule.onAllNodesWithTag(visitHistoryCardTestTag("node/451152"))
+                    .fetchSemanticsNodes().size == 1
+        }
+        composeRule.onNodeWithTag(visitHistoryCardTestTag("node/451152")).assertIsDisplayed()
+
+        // 3. Clear and search by brand: "Greene King" -> only The Railway Tavern remains
+        composeRule.onNodeWithTag(VISIT_HISTORY_SEARCH_CLEAR_TEST_TAG).performClick()
+        composeRule.onNodeWithTag(VISIT_HISTORY_SEARCH_INPUT_TEST_TAG).performTextInput("Greene King")
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag(visitHistoryCardTestTag("node/451152"))
+                .fetchSemanticsNodes().isEmpty() &&
+                composeRule.onAllNodesWithTag(visitHistoryCardTestTag("way/31235539"))
+                    .fetchSemanticsNodes().size == 1
+        }
+        composeRule.onNodeWithTag(visitHistoryCardTestTag("way/31235539")).assertIsDisplayed()
     }
 
     @Test
@@ -247,11 +413,11 @@ class VisitHistoryE2ETest {
             .assertTextContains("First visited:", substring = true)
     }
 
-    private fun hasRecordedPubInRoom(pubId: String): Boolean {
+    private fun recordedVisitCountInRoom(pubId: String): Int {
         return runBlocking {
             AppDependencies.getVisitRepository(appContext)
                 .getAllVisitsOnce()
-                .any { it.pubId == pubId }
+                .count { it.pubId == pubId }
         }
     }
 

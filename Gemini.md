@@ -71,12 +71,12 @@ Activate the relevant progressive-disclosure skill instead of re-deriving rules:
 - `StoutAndAboutApplication.kt` / `AppDependencies.kt` / `PubDataStore.kt` — App startup initialization, Room/DataStore service locator (`applicationScope`), async GeoJSON load (`assets/london-pubs.geojson`, 3,182 features) into `StateFlow<List<Pub>>`, shared `SpatialPubIndex`, and reactive `activePubs`.
 - `data/local/` — `StoutAndAboutDatabase.kt`, `PubVisitEntity.kt` (`pub_visits`), `VisitedPubSummary.kt` (`GROUP BY pubId`), `PubVisitDao.kt`.
 - `data/preferences/` — `UserPreferencesRepository.kt` (`user_prefs` DataStore: `selectedPuckModel`, `isWelcomeCompleted`, `backgroundNudgesEnabled`).
-- `data/repository/` — `VisitRepository.kt` (immediate overlap-aware visit persistence using injectable `AppClock`).
+- `data/repository/` — `VisitRepository.kt` & `VisitHistoryPubGroup.kt` (immediate overlap-aware visit persistence, searchable chronological Visit History, and visit stats using injectable `AppClock`).
 - `geofencing/` — `SpatialPubIndex.kt` (JTS `STRtree` + buffered zones), `PubVisitTracker.kt` (overlap dual-credit + `activePubs`), `MrStoutCopy.kt`.
 - `MainActivity.kt` / `StatusBarProtection.kt` / `pages/MainScaffold.kt` — Edge-to-edge host, Mapbox `PermissionsManager`, DataStore-backed onboarding routing, and Google Maps-style Bottom Navigation Bar (`Map`, `Pubs & History`, `Leaderboard`).
 - `pages/welcome/` — `WelcomeScreen.kt`, `LocationPermissionPage.kt`, `CharacterSelectionPage.kt`.
 - `pages/map/` — `MapScreen.kt`, `StoutAndAboutMap.kt`, `FreeRoamButton.kt`.
-- `pages/pubs/` — `PubsAndHistoryScreen.kt` (Visited Pubs passport tab + Visit History R8 tab stub).
+- `pages/pubs/` — `PubsAndHistoryScreen.kt` (Visited Pubs passport tab) & `VisitHistoryTab.kt` (searchable chronological Visit History with visit stats, repeat-visit counters, and expandable local-time timestamps).
 - `pages/leaderboard/` — `LeaderboardScreen.kt` (Guest lock card placeholder for R11).
 - `effects/` — `StandardStyleEffect.kt`, `PubPolygonsEffect.kt`, `LocationVisitEffect.kt`, `FreeRoamEffect.kt`, `SnackbarHost.kt`.
 - `domain/` — `Pub.kt`, `PuckModel.kt`, `Branding.kt`.

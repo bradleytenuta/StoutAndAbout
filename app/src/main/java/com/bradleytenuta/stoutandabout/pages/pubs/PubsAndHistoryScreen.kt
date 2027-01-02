@@ -86,7 +86,7 @@ fun PubsAndHistoryScreen(
     }
     val visitedPubs by resolvedRepository.visitedPubs.collectAsState(initial = emptyList())
     val uniqueCount by resolvedRepository.uniqueVisitedPubCount.collectAsState(initial = 0)
-    val allVisits by resolvedRepository.allVisits.collectAsState(initial = emptyList())
+    val totalVisits by resolvedRepository.totalVisitCount.collectAsState(initial = 0)
     val totalKnownPubs by PubDataStore.pubs.collectAsState()
 
     var selectedSubTab by rememberSaveable { mutableStateOf(PubsSubTab.VISITED_PUBS) }
@@ -139,8 +139,12 @@ fun PubsAndHistoryScreen(
             }
 
             PubsSubTab.VISIT_HISTORY -> {
-                VisitHistoryComingSoonContent(
-                    totalVisitEvents = allVisits.size,
+                VisitHistoryTabContent(
+                    visitRepository = resolvedRepository,
+                    allVisitedPubs = visitedPubs,
+                    totalVisits = totalVisits,
+                    uniquePubCount = uniqueCount,
+                    brandBitmaps = brandBitmaps,
                     isNight = isNight
                 )
             }
@@ -516,52 +520,6 @@ private fun VisitedPubsEmptyStateCard(isNight: Boolean) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Oh boy! Head to the Map tab and step inside a pub zone — every pub you discover gets stamped right here!",
-                style = MaterialTheme.typography.bodyMedium,
-                color = inkColor,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun VisitHistoryComingSoonContent(
-    totalVisitEvents: Int,
-    isNight: Boolean
-) {
-    val inkColor = RubberHoseStyle.inkColor(isNight)
-
-    RubberHoseCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(end = RubberHoseStyle.CelShadowOffset, bottom = RubberHoseStyle.CelShadowOffset)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.mr_stout_talking),
-                contentDescription = "Mr Stout mascot",
-                modifier = Modifier.size(140.dp),
-                contentScale = ContentScale.Fit
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "Searchable Visit History Coming Soon!",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                color = inkColor,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = if (totalVisitEvents == 0) {
-                    "Every pub visit is already being saved locally — searchable visit timestamps will appear here soon!"
-                } else {
-                    "Good news, pal! $totalVisitEvents local visit(s) are already safely logged and ready for full Visit History!"
-                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = inkColor,
                 textAlign = TextAlign.Center
